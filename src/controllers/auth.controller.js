@@ -4,6 +4,7 @@ import { formatValidationError } from '#utils/format.js';
 import { authenticateUser, createUser } from '#services/auth.service.js';
 import { jwttoken } from '#utils/jwt.js';
 import { cookies } from '#utils/cookies.js';
+import { GUEST_CART_COOKIE, mergeGuestCart } from '#services/cart.service.js';
 
 export const signUp = async (req, res) => {
   try {
@@ -24,6 +25,11 @@ export const signUp = async (req, res) => {
       email: user.email,
       role: user.role,
     });
+    const guestCartId = req.cookies?.[GUEST_CART_COOKIE];
+    if (guestCartId) {
+      await mergeGuestCart(user.id, guestCartId);
+      cookies.clear(res, GUEST_CART_COOKIE);
+    }
     cookies.set(res, 'token', token);
 
     logger.info(
@@ -65,6 +71,11 @@ export const signIn = async (req, res) => {
       email: user.email,
       role: user.role,
     });
+    const guestCartId = req.cookies?.[GUEST_CART_COOKIE];
+    if (guestCartId) {
+      await mergeGuestCart(user.id, guestCartId);
+      cookies.clear(res, GUEST_CART_COOKIE);
+    }
     cookies.set(res, 'token', token);
 
     logger.info(
