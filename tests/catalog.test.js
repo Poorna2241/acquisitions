@@ -203,22 +203,55 @@ jest.unstable_mockModule('#services/product.service.js', () => ({
     return newProduct;
   }),
   getProducts: jest.fn(async (filters = {}) => {
-    const { categoryId, minPrice, maxPrice, inStock } = filters;
+    const {
+      page = 1,
+      limit = 20,
+      categoryId,
+      minPrice,
+      maxPrice,
+      priceBracket,
+      inStock,
+      search,
+      sortBy = 'newest',
+    } = filters;
     let filtered = [...productsStore];
 
     if (categoryId) {
       filtered = filtered.filter(p => p.categoryId === categoryId);
     }
 
-    if (minPrice !== undefined) {
+    let effMin = minPrice;
+    let effMax = maxPrice;
+    if (priceBracket) {
+      if (priceBracket === 'under-25') {
+        effMin = 0;
+        effMax = 25;
+      } else if (priceBracket === '25-50') {
+        effMin = 25;
+        effMax = 50;
+      } else if (priceBracket === '50-100') {
+        effMin = 50;
+        effMax = 100;
+      } else if (priceBracket === '100-200') {
+        effMin = 100;
+        effMax = 200;
+      } else if (priceBracket === '200-500') {
+        effMin = 200;
+        effMax = 500;
+      } else if (priceBracket === '500-above' || priceBracket === '500+') {
+        effMin = 500;
+      }
+    }
+
+    if (effMin !== undefined) {
       filtered = filtered.filter(
-        p => parseFloat(p.basePrice) >= parseFloat(minPrice)
+        p => parseFloat(p.basePrice) >= parseFloat(effMin)
       );
     }
 
-    if (maxPrice !== undefined) {
+    if (effMax !== undefined) {
       filtered = filtered.filter(
-        p => parseFloat(p.basePrice) <= parseFloat(maxPrice)
+        p => parseFloat(p.basePrice) <= parseFloat(effMax)
       );
     }
 
@@ -226,7 +259,38 @@ jest.unstable_mockModule('#services/product.service.js', () => ({
       filtered = filtered.filter(p => p.stockQuantity > 0);
     }
 
-    const items = filtered.map(p => {
+    if (search) {
+      const q = search.toLowerCase();
+      filtered = filtered.filter(
+        p =>
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q)
+      );
+    }
+
+    if (sortBy === 'price_asc') {
+      filtered.sort(
+        (a, b) => parseFloat(a.basePrice) - parseFloat(b.basePrice)
+      );
+    } else if (sortBy === 'price_desc') {
+      filtered.sort(
+        (a, b) => parseFloat(b.basePrice) - parseFloat(a.basePrice)
+      );
+    } else if (sortBy === 'popularity' || sortBy === 'popular') {
+      filtered.sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0));
+    } else if (sortBy === 'date_asc' || sortBy === 'oldest') {
+      filtered.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    } else {
+      filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+
+    const totalCount = filtered.length;
+    const totalPages = totalCount > 0 ? Math.ceil(totalCount / limit) : 0;
+    const startIndex = (page - 1) * limit;
+    const paged = filtered.slice(startIndex, startIndex + limit);
+
+    const items = paged.map(p => {
       const cat = categoriesStore.find(c => c.id === p.categoryId);
       const br = brandsStore.find(b => b.id === p.brandId);
       return {
@@ -241,12 +305,14 @@ jest.unstable_mockModule('#services/product.service.js', () => ({
     return {
       products: items,
       pagination: {
-        page: 1,
-        limit: 20,
-        total: items.length,
-        totalPages: 1,
-        hasNextPage: false,
-        hasPrevPage: false,
+        page,
+        limit,
+        total: totalCount,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+        nextPage: page < totalPages ? page + 1 : null,
+        prevPage: page > 1 ? page - 1 : null,
       },
     };
   }),

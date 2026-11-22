@@ -15,6 +15,20 @@
       "when": 1795088871871,
       "tag": "0001_watery_squirrel_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795231519032,
+      "tag": "0002_daffy_daimon_hellstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795231670688,
+      "tag": "0003_wide_miracleman",
+      "breakpoints": true
     }
   ]
 }
