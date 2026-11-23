@@ -24,3 +24,20 @@ export const authenticate = (req, res, next) => {
       .json({ error: 'Invalid or expired authentication token' });
   }
 };
+
+export const optionalAuthenticate = (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : null;
+    const token = cookies.get(req, 'token') || bearerToken;
+    if (token) {
+      req.user = jwttoken.verify(token);
+    }
+  } catch {
+    req.user = null;
+  }
+  return next();
+};
