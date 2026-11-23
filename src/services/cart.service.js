@@ -87,6 +87,14 @@ export const formatCart = rows => {
   const items = rows.map(row => {
     const basePrice = Number(row.productSalePrice ?? row.productBasePrice);
     const unitPrice = basePrice + Number(row.variantAdjustment ?? 0);
+    let variant = null;
+    if (row.variantId) {
+      variant = {
+        title: row.variantTitle,
+        sku: row.variantSku,
+        attributes: row.variantAttributes,
+      };
+    }
     return {
       id: row.id,
       productId: row.productId,
@@ -97,13 +105,7 @@ export const formatCart = rows => {
         slug: row.productSlug,
         isActive: row.productActive,
       },
-      variant: row.variantId
-        ? {
-          title: row.variantTitle,
-          sku: row.variantSku,
-          attributes: row.variantAttributes,
-        }
-        : null,
+      variant,
       unitPrice: unitPrice.toFixed(2),
       lineTotal: (unitPrice * row.quantity).toFixed(2),
     };
