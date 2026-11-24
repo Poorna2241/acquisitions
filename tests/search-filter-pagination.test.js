@@ -1,7 +1,78 @@
+import { jest } from '@jest/globals';
 import request from 'supertest';
-import app from '#src/app.js';
 import { parsePriceBracket, STANDARD_PRICE_BRACKETS } from '#utils/price.js';
 import { queryProductsSchema } from '#validations/product.validation.js';
+
+jest.unstable_mockModule('#services/product.service.js', () => ({
+  createProduct: jest.fn(),
+  getProductById: jest.fn(),
+  getProductBySlug: jest.fn(),
+  updateProduct: jest.fn(),
+  deleteProduct: jest.fn(),
+  createProductVariant: jest.fn(),
+  updateProductVariant: jest.fn(),
+  deleteProductVariant: jest.fn(),
+  getProducts: jest.fn(async (filters = {}) => {
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+    const total = 12;
+    const products = [];
+
+    for (let index = 0; index < Math.min(limit, 5); index += 1) {
+      products.push({
+        id: index + 1,
+        title: `Product ${index + 1}`,
+        slug: `product-${index + 1}`,
+        basePrice: '100.00',
+        stockQuantity: 10,
+      });
+    }
+
+    const priceBrackets = [
+      { id: 'under-25', label: 'Under $25', min: 0, max: 25, count: 2 },
+      { id: '25-50', label: '$25 to $50', min: 25, max: 50, count: 2 },
+      { id: '50-100', label: '$50 to $100', min: 50, max: 100, count: 3 },
+      {
+        id: '100-200',
+        label: '$100 to $200',
+        min: 100,
+        max: 200,
+        count: 2,
+      },
+      {
+        id: '200-500',
+        label: '$200 to $500',
+        min: 200,
+        max: 500,
+        count: 2,
+      },
+      {
+        id: '500-above',
+        label: '$500 & Above',
+        min: 500,
+        max: null,
+        count: 1,
+      },
+    ];
+    const facets = filters.includeFacets ? { priceBrackets } : undefined;
+
+    return {
+      products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page < Math.ceil(total / limit),
+        hasPrevPage: page > 1,
+      },
+      filters,
+      facets,
+    };
+  }),
+}));
+
+const { default: app } = await import('#src/app.js');
 
 describe('Search, Filter & Pagination Domain Suite', () => {
   describe('Price Bracket Parser Utility (parsePriceBracket)', () => {
