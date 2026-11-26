@@ -1,0 +1,2 @@
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_quantity_positive" CHECK (quantity > 0);--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_status_valid" CHECK (status IN ('pending','paid','processing','shipped','delivered','cancelled','refunded'));
