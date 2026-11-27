@@ -52,7 +52,12 @@ export const authenticateUser = async ({ email, password }) => {
   }
 };
 
-export const createUser = async ({ name, email, password, role = 'user' }) => {
+export const createUser = async ({
+  name,
+  email,
+  password,
+  role = 'customer',
+}) => {
   try {
     const existingUser = await db
       .select()

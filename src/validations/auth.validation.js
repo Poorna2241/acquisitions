@@ -8,8 +8,10 @@ export const signUpSchema = z.object({
     .min(6, 'Password must be at least 6 characters long')
     .max(128),
   role: z
-    .enum(['user', 'admin'], { required_error: 'Role is required' })
-    .default('user'),
+    .enum(['customer'], {
+      message: 'New accounts can only use the customer role',
+    })
+    .default('customer'),
 });
 
 export const signInSchema = z.object({

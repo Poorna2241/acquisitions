@@ -1,6 +1,7 @@
 import logger from '#config/logger.js';
 import { cookies } from '#utils/cookies.js';
 import { jwttoken } from '#utils/jwt.js';
+import { normalizeRole } from '#utils/roles.js';
 
 export const authenticate = (req, res, next) => {
   try {
@@ -15,7 +16,8 @@ export const authenticate = (req, res, next) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    req.user = jwttoken.verify(token);
+    const user = jwttoken.verify(token);
+    req.user = { ...user, role: normalizeRole(user.role) };
     return next();
   } catch (error) {
     logger.warn('Authentication failed', { error });
@@ -34,7 +36,8 @@ export const optionalAuthenticate = (req, res, next) => {
         : null;
     const token = cookies.get(req, 'token') || bearerToken;
     if (token) {
-      req.user = jwttoken.verify(token);
+      const user = jwttoken.verify(token);
+      req.user = { ...user, role: normalizeRole(user.role) };
     }
   } catch {
     req.user = null;
