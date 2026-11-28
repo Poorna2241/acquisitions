@@ -18,7 +18,10 @@ export const updateUserSchema = z
       .min(6, 'Password must be at least 6 characters long')
       .max(128)
       .optional(),
-    role: z.enum(['user', 'admin']).optional(),
+    role: z
+      .enum(['customer', 'vendor', 'seller', 'admin'])
+      .transform(role => (role === 'seller' ? 'vendor' : role))
+      .optional(),
   })
   .refine(updates => Object.keys(updates).length > 0, {
     message: 'At least one field is required to update',

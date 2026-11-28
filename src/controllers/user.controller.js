@@ -10,6 +10,7 @@ import {
   updateUserSchema,
   userIdSchema,
 } from '#validations/users.validation.js';
+import { normalizeRole } from '#utils/roles.js';
 
 const validateUserId = (req, res) => {
   const result = userIdSchema.safeParse(req.params);
@@ -24,7 +25,7 @@ const validateUserId = (req, res) => {
 };
 
 const canManageUser = (req, id) =>
-  req.user?.role === 'admin' || req.user?.id === id;
+  normalizeRole(req.user?.role) === 'admin' || req.user?.id === id;
 
 export const fetchAllUsers = async (req, res) => {
   try {
@@ -47,6 +48,9 @@ export const getUserById = async (req, res) => {
     if (id === null) return;
 
     logger.info('Fetching user by id', { id });
+    if (!canManageUser(req, id)) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
     const user = await getUserByIdService(id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -81,7 +85,10 @@ export const updateUser = async (req, res) => {
         .status(403)
         .json({ error: 'You can only update your own information' });
     }
-    if (updates.role !== undefined && req.user?.role !== 'admin') {
+    if (
+      updates.role !== undefined &&
+      normalizeRole(req.user?.role) !== 'admin'
+    ) {
       logger.warn('Unauthorized role update attempt', {
         id,
         requesterId: req.user?.id,
