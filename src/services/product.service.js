@@ -9,7 +9,7 @@ import { parsePriceBracket } from '#utils/price.js';
 import { getCategoryById } from '#services/category.service.js';
 import { getBrandById } from '#services/brand.service.js';
 
-export const createProduct = async data => {
+export const createProduct = async (data, actor = null) => {
   try {
     const category = await getCategoryById(data.categoryId);
     if (!category) {
@@ -33,6 +33,7 @@ export const createProduct = async data => {
         description: data.description,
         categoryId: data.categoryId,
         brandId: data.brandId || null,
+        vendorId: actor?.role === 'vendor' ? actor.id : null,
         basePrice: data.basePrice.toString(),
         salePrice:
           data.salePrice !== undefined && data.salePrice !== null
@@ -101,8 +102,11 @@ export const getProducts = async (filters = {}) => {
 
     const conditions = [];
 
-    // Always only show active products by default unless specified
-    if (filters.isActive !== undefined) {
+    if (filters.includeInactive === true) {
+      if (filters.isActive !== undefined) {
+        conditions.push(eq(products.isActive, filters.isActive));
+      }
+    } else if (filters.isActive !== undefined) {
       conditions.push(eq(products.isActive, filters.isActive));
     } else {
       conditions.push(eq(products.isActive, true));
@@ -122,6 +126,10 @@ export const getProducts = async (filters = {}) => {
 
     if (brandSlug) {
       conditions.push(eq(brands.slug, brandSlug));
+    }
+
+    if (filters.vendorId !== undefined) {
+      conditions.push(eq(products.vendorId, filters.vendorId));
     }
 
     if (effectiveMinPrice !== undefined && effectiveMinPrice !== null) {
@@ -278,10 +286,17 @@ export const getProducts = async (filters = {}) => {
     let facets = undefined;
     if (includeFacets) {
       const facetConditions = [];
-      if (filters.isActive !== undefined) {
+      if (filters.includeInactive === true) {
+        if (filters.isActive !== undefined) {
+          facetConditions.push(eq(products.isActive, filters.isActive));
+        }
+      } else if (filters.isActive !== undefined) {
         facetConditions.push(eq(products.isActive, filters.isActive));
       } else {
         facetConditions.push(eq(products.isActive, true));
+      }
+      if (filters.vendorId !== undefined) {
+        facetConditions.push(eq(products.vendorId, filters.vendorId));
       }
       if (categoryId) facetConditions.push(eq(products.categoryId, categoryId));
       if (categorySlug) facetConditions.push(eq(categories.slug, categorySlug));
@@ -413,6 +428,7 @@ export const getProductById = async (id, { includeVariants = true } = {}) => {
         categoryName: categories.name,
         categorySlug: categories.slug,
         brandId: products.brandId,
+        vendorId: products.vendorId,
         brandName: brands.name,
         brandSlug: brands.slug,
         createdAt: products.createdAt,
@@ -465,6 +481,7 @@ export const getProductBySlug = async (
         categoryName: categories.name,
         categorySlug: categories.slug,
         brandId: products.brandId,
+        vendorId: products.vendorId,
         brandName: brands.name,
         brandSlug: brands.slug,
         createdAt: products.createdAt,
@@ -494,10 +511,13 @@ export const getProductBySlug = async (
   }
 };
 
-export const updateProduct = async (id, updates) => {
+export const updateProduct = async (id, updates, actor = null) => {
   try {
     const existing = await getProductById(id, { includeVariants: false });
     if (!existing) {
+      throw new Error('Product not found');
+    }
+    if (actor?.role === 'vendor' && existing.vendorId !== actor.id) {
       throw new Error('Product not found');
     }
 
@@ -516,6 +536,7 @@ export const updateProduct = async (id, updates) => {
     }
 
     const values = { ...updates, updatedAt: new Date() };
+    delete values.vendorId;
 
     if (values.title && !values.slug) {
       values.slug = slugify(values.title);
@@ -546,10 +567,13 @@ export const updateProduct = async (id, updates) => {
   }
 };
 
-export const deleteProduct = async id => {
+export const deleteProduct = async (id, actor = null) => {
   try {
     const existing = await getProductById(id, { includeVariants: false });
     if (!existing) {
+      throw new Error('Product not found');
+    }
+    if (actor?.role === 'vendor' && existing.vendorId !== actor.id) {
       throw new Error('Product not found');
     }
 
@@ -566,10 +590,13 @@ export const deleteProduct = async id => {
   }
 };
 
-export const createProductVariant = async (productId, data) => {
+export const createProductVariant = async (productId, data, actor = null) => {
   try {
     const product = await getProductById(productId, { includeVariants: false });
     if (!product) {
+      throw new Error('Product not found');
+    }
+    if (actor?.role === 'vendor' && product.vendorId !== actor.id) {
       throw new Error('Product not found');
     }
 
@@ -598,8 +625,22 @@ export const createProductVariant = async (productId, data) => {
   }
 };
 
-export const updateProductVariant = async (productId, variantId, updates) => {
+export const updateProductVariant = async (
+  productId,
+  variantId,
+  updates,
+  actor = null
+) => {
   try {
+    const product = await getProductById(productId, {
+      includeVariants: false,
+    });
+    if (
+      !product ||
+      (actor?.role === 'vendor' && product.vendorId !== actor.id)
+    ) {
+      throw new Error('Product variant not found');
+    }
     const [existing] = await db
       .select()
       .from(productVariants)
@@ -638,8 +679,21 @@ export const updateProductVariant = async (productId, variantId, updates) => {
   }
 };
 
-export const deleteProductVariant = async (productId, variantId) => {
+export const deleteProductVariant = async (
+  productId,
+  variantId,
+  actor = null
+) => {
   try {
+    const product = await getProductById(productId, {
+      includeVariants: false,
+    });
+    if (
+      !product ||
+      (actor?.role === 'vendor' && product.vendorId !== actor.id)
+    ) {
+      throw new Error('Product variant not found');
+    }
     const [existing] = await db
       .select()
       .from(productVariants)

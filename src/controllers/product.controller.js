@@ -31,7 +31,7 @@ export const createProductHandler = async (req, res) => {
       });
     }
 
-    const product = await createProduct(validation.data);
+    const product = await createProduct(validation.data, req.user);
     return res.status(201).json({
       message: 'Product created successfully',
       product,
@@ -67,6 +67,34 @@ export const getProductsHandler = async (req, res) => {
     });
   } catch (error) {
     logger.error('Failed to query products', { error });
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const getVendorProductsHandler = async (req, res) => {
+  try {
+    const validation = queryProductsSchema.safeParse(req.query);
+    if (!validation.success) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: formatValidationError(validation.error),
+      });
+    }
+
+    const result = await getProducts({
+      ...validation.data,
+      vendorId: req.user.id,
+      includeInactive: true,
+    });
+    return res.status(200).json({
+      message: 'Vendor products retrieved successfully',
+      ...result,
+    });
+  } catch (error) {
+    logger.error('Failed to retrieve vendor products', {
+      error,
+      vendorId: req.user.id,
+    });
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -117,7 +145,8 @@ export const updateProductHandler = async (req, res) => {
 
     const updated = await updateProduct(
       idValidation.data.id,
-      bodyValidation.data
+      bodyValidation.data,
+      req.user
     );
     return res.status(200).json({
       message: 'Product updated successfully',
@@ -147,7 +176,7 @@ export const deleteProductHandler = async (req, res) => {
       });
     }
 
-    const deleted = await deleteProduct(idValidation.data.id);
+    const deleted = await deleteProduct(idValidation.data.id, req.user);
     return res.status(200).json({
       message: 'Product deleted successfully',
       product: deleted,
@@ -181,7 +210,8 @@ export const createVariantHandler = async (req, res) => {
 
     const variant = await createProductVariant(
       idValidation.data.id,
-      bodyValidation.data
+      bodyValidation.data,
+      req.user
     );
     return res.status(201).json({
       message: 'Product variant created successfully',
@@ -225,7 +255,8 @@ export const updateVariantHandler = async (req, res) => {
     const updated = await updateProductVariant(
       paramValidation.data.id,
       paramValidation.data.variantId,
-      bodyValidation.data
+      bodyValidation.data,
+      req.user
     );
 
     return res.status(200).json({
@@ -258,7 +289,8 @@ export const deleteVariantHandler = async (req, res) => {
 
     const deleted = await deleteProductVariant(
       paramValidation.data.id,
-      paramValidation.data.variantId
+      paramValidation.data.variantId,
+      req.user
     );
 
     return res.status(200).json({
