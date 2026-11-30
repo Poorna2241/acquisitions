@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { categories } from './category.model.js';
 import { brands } from './brand.model.js';
+import { users } from './user.model.js';
 
 export const products = pgTable(
   'products',
@@ -24,6 +25,9 @@ export const products = pgTable(
       .references(() => categories.id)
       .notNull(),
     brandId: integer('brand_id').references(() => brands.id),
+    vendorId: integer('vendor_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     basePrice: numeric('base_price', { precision: 10, scale: 2 }).notNull(),
     salePrice: numeric('sale_price', { precision: 10, scale: 2 }),
     sku: varchar('sku', { length: 100 }).notNull().unique(),
@@ -42,6 +46,7 @@ export const products = pgTable(
     index('products_title_idx').on(table.title),
     index('products_category_id_idx').on(table.categoryId),
     index('products_brand_id_idx').on(table.brandId),
+    index('products_vendor_id_idx').on(table.vendorId),
     index('products_base_price_idx').on(table.basePrice),
     index('products_created_at_idx').on(table.createdAt),
     index('products_rating_idx').on(table.averageRating),

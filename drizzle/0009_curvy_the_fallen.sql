@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD CONSTRAINT "users_role_valid" CHECK (role IN ('customer','vendor','admin'));
