@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticate } from '#middleware/auth.middleware.js';
-import { requireAdmin } from '#middleware/role.middleware.js';
+import { requirePermission } from '#middleware/role.middleware.js';
 import {
   cancelOrderHandler,
   checkoutHandler,
@@ -11,14 +11,34 @@ import {
 
 const router = express.Router();
 
-router.post('/checkout', authenticate, checkoutHandler);
-router.get('/', authenticate, getOrdersHandler);
-router.get('/:id', authenticate, getOrderHandler);
-router.post('/:id/cancel', authenticate, cancelOrderHandler);
+router.post(
+  '/checkout',
+  authenticate,
+  requirePermission('orders:create'),
+  checkoutHandler
+);
+router.get(
+  '/',
+  authenticate,
+  requirePermission('orders:read'),
+  getOrdersHandler
+);
+router.get(
+  '/:id',
+  authenticate,
+  requirePermission('orders:read'),
+  getOrderHandler
+);
+router.post(
+  '/:id/cancel',
+  authenticate,
+  requirePermission('orders:cancel'),
+  cancelOrderHandler
+);
 router.patch(
   '/:id/status',
   authenticate,
-  requireAdmin,
+  requirePermission('orders:manage'),
   updateOrderStatusHandler
 );
 

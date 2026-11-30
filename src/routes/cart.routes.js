@@ -3,6 +3,7 @@ import {
   optionalAuthenticate,
   authenticate,
 } from '#middleware/auth.middleware.js';
+import { requirePermission } from '#middleware/role.middleware.js';
 import {
   addCartItemHandler,
   clearCartHandler,
@@ -14,16 +15,66 @@ import {
 
 const router = express.Router();
 
-router.get('/', optionalAuthenticate, getCartHandler);
-router.post('/items', optionalAuthenticate, addCartItemHandler);
-router.post('/add', optionalAuthenticate, addCartItemHandler);
-router.post('/', optionalAuthenticate, addCartItemHandler);
-router.put('/items/:itemId', optionalAuthenticate, updateCartItemHandler);
-router.patch('/items/:itemId', optionalAuthenticate, updateCartItemHandler);
-router.put('/update/:itemId', optionalAuthenticate, updateCartItemHandler);
-router.delete('/items/:itemId', optionalAuthenticate, removeCartItemHandler);
-router.delete('/remove/:itemId', optionalAuthenticate, removeCartItemHandler);
-router.delete('/', optionalAuthenticate, clearCartHandler);
+router.get(
+  '/',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  getCartHandler
+);
+router.post(
+  '/items',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  addCartItemHandler
+);
+router.post(
+  '/add',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  addCartItemHandler
+);
+router.post(
+  '/',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  addCartItemHandler
+);
+router.put(
+  '/items/:itemId',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  updateCartItemHandler
+);
+router.patch(
+  '/items/:itemId',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  updateCartItemHandler
+);
+router.put(
+  '/update/:itemId',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  updateCartItemHandler
+);
+router.delete(
+  '/items/:itemId',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  removeCartItemHandler
+);
+router.delete(
+  '/remove/:itemId',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  removeCartItemHandler
+);
+router.delete(
+  '/',
+  optionalAuthenticate,
+  requirePermission('cart:manage', { allowGuest: true }),
+  clearCartHandler
+);
 router.post('/merge', authenticate, mergeCartHandler);
 
 export default router;
