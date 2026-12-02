@@ -1,25 +1,19 @@
 import { z } from 'zod';
-
-const addressSchema = z
-  .object({
-    name: z.string().trim().min(1).max(255),
-    line1: z.string().trim().min(1).max(255),
-    line2: z.string().trim().max(255).optional(),
-    city: z.string().trim().min(1).max(120),
-    state: z.string().trim().min(1).max(120),
-    postalCode: z.string().trim().min(1).max(20),
-    country: z.string().trim().min(2).max(120),
-  })
-  .strict();
+import { addressDetailsSchema } from '#validations/address.validation.js';
 
 export const checkoutSchema = z
   .object({
-    shippingAddress: addressSchema,
-    billingAddress: addressSchema.optional(),
+    shippingAddressId: z.coerce.number().int().positive().optional(),
+    shippingAddress: addressDetailsSchema.optional(),
+    billingAddressId: z.coerce.number().int().positive().optional(),
+    billingAddress: addressDetailsSchema.optional(),
     tax: z.coerce.number().nonnegative().max(100000).default(0),
     shipping: z.coerce.number().nonnegative().max(100000).default(0),
   })
-  .strict();
+  .strict()
+  .refine(data => Boolean(data.shippingAddressId || data.shippingAddress), {
+    message: 'A shipping address or saved shipping address ID is required',
+  });
 
 export const orderIdSchema = z.object({
   id: z.coerce.number().int().positive(),
