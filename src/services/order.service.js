@@ -4,6 +4,11 @@ import { db } from '#config/database.js';
 import { carts, cartItems } from '#models/cart.model.js';
 import { orders, orderItems } from '#models/order.model.js';
 import { products, productVariants } from '#models/product.model.js';
+import {
+  getAddressById,
+  getDefaultAddress,
+} from '#services/address.service.js';
+import { calculateShippingFee } from '#services/shipping.service.js';
 
 const allowedTransitions = {
   pending: ['paid', 'cancelled'],
@@ -64,6 +69,13 @@ const getOrderItems = async orderId =>
     .from(orderItems)
     .where(eq(orderItems.orderId, orderId));
 
+const addressSnapshot = address => {
+  if (!address) return null;
+  const { name, line1, line2, city, state, postalCode, country, phone } =
+    address;
+  return { name, line1, line2, city, state, postalCode, country, phone };
+};
+
 export const checkout = async (userId, data, idempotencyKey) => {
   const key =
     idempotencyKey?.trim() || `checkout-${userId}-${crypto.randomUUID()}`;
@@ -80,6 +92,32 @@ export const checkout = async (userId, data, idempotencyKey) => {
 
   const cartRows = await getCartDetails(userId);
   if (cartRows.length === 0) throw new Error('Cart is empty');
+
+  let savedShippingAddress = null;
+  if (data.shippingAddressId) {
+    savedShippingAddress = await getAddressById(
+      userId,
+      data.shippingAddressId,
+      'shipping'
+    );
+    if (!savedShippingAddress) throw new Error('Shipping address not found');
+  } else if (!data.shippingAddress) {
+    savedShippingAddress = await getDefaultAddress(userId, 'shipping');
+    if (!savedShippingAddress) throw new Error('Shipping address is required');
+  }
+  const shippingAddress = savedShippingAddress || data.shippingAddress;
+
+  let billingAddress = data.billingAddress || null;
+  if (data.billingAddressId) {
+    billingAddress = await getAddressById(
+      userId,
+      data.billingAddressId,
+      'billing'
+    );
+    if (!billingAddress) throw new Error('Billing address not found');
+  } else if (!billingAddress) {
+    billingAddress = await getDefaultAddress(userId, 'billing');
+  }
 
   for (const item of cartRows) {
     if (!item.productActive) throw new Error('Product is not available');
@@ -99,7 +137,17 @@ export const checkout = async (userId, data, idempotencyKey) => {
     subtotal += unitPrice * item.quantity;
   }
   const tax = Number(data.tax);
-  const shipping = Number(data.shipping);
+  let shipping = Number(data.shipping);
+  if (savedShippingAddress) {
+    shipping = await calculateShippingFee({
+      address: addressSnapshot(shippingAddress),
+      subtotal,
+      items: cartRows,
+    });
+  }
+  if (!Number.isFinite(shipping) || shipping < 0) {
+    throw new Error('Shipping fee calculation returned an invalid amount');
+  }
   const total = subtotal + tax + shipping;
 
   const orderValues = {
@@ -109,8 +157,8 @@ export const checkout = async (userId, data, idempotencyKey) => {
     tax: tax.toFixed(2),
     shipping: shipping.toFixed(2),
     total: total.toFixed(2),
-    shippingAddress: data.shippingAddress,
-    billingAddress: data.billingAddress || null,
+    shippingAddress: addressSnapshot(shippingAddress),
+    billingAddress: addressSnapshot(billingAddress),
     idempotencyKey: key,
   };
 

@@ -33,6 +33,15 @@ export const checkoutHandler = async (req, res) => {
     });
   } catch (error) {
     if (
+      error.message === 'Shipping address not found' ||
+      error.message === 'Billing address not found'
+    ) {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.message === 'Shipping address is required') {
+      return res.status(400).json({ error: error.message });
+    }
+    if (
       error.message === 'Cart is empty' ||
       error.message.includes('out of stock') ||
       error.message.includes('Product') ||
