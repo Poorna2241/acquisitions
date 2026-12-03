@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
+import { checkoutSchema } from '#validations/order.validation.js';
 
 const orderServiceMock = {
   checkout: jest.fn(async (_userId, data) => ({
@@ -51,5 +52,12 @@ describe('Order API', () => {
       .post('/api/orders/checkout')
       .send({ shippingAddress: { line1: '' } })
       .expect(401);
+  });
+
+  it('accepts a saved shipping address ID without an inline address', () => {
+    expect(checkoutSchema.safeParse({ shippingAddressId: 12 }).success).toBe(
+      true
+    );
+    expect(checkoutSchema.safeParse({}).success).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'orders:read',
     'orders:cancel',
     'users:read:self',
+    'addresses:manage',
   ]),
   vendor: Object.freeze([
     'products:read',
@@ -25,6 +26,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     'orders:read',
     'orders:cancel',
     'users:read:self',
+    'addresses:manage',
   ]),
   admin: Object.freeze(['*']),
 });
