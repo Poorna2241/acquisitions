@@ -13,6 +13,7 @@ import productRoutes from '#routes/product.routes.js';
 import cartRoutes from '#routes/cart.routes.js';
 import orderRoutes from '#routes/order.routes.js';
 import addressRoutes from '#routes/address.routes.js';
+import reviewRoutes from '#routes/review.routes.js';
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/addresses', addressRoutes);
+app.use('/api', reviewRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
